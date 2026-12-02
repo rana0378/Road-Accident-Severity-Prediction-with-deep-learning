@@ -1,163 +1,625 @@
+
 # Road Accident Severity Prediction with Deep Learning
 
-This project predicts how severe a road accident will be (slight, serious or fatal) from things
-like the road type, weather, light conditions, time of day and the vehicle involved. I built it in
-PyTorch and compared it against two simpler models to see whether a neural network actually helps.
+## Project Overview
 
-One thing to know up front: the dataset in this repo is **synthetic**. I generate it with a script
-so the whole project runs without downloading anything. That means the scores below show the
-pipeline works, not how well this would do on real crash data. There's a section at the end on
-swapping in a real dataset.
+This project investigates the application of deep learning
+and machine learning techniques to predict road accident
+severity based on road characteristics, weather conditions,
+lighting, temporal information and vehicle-related factors.
 
-## What it does
+The model classifies accidents into three severity categories:
 
-You give it details about an accident, and it returns a probability for each severity class:
+- Slight
+- Serious
+- Fatal
 
+An embedding-based neural network is implemented using
+PyTorch and compared against two classical machine learning
+models to evaluate its effectiveness in imbalanced
+multiclass classification.
+
+The project uses 60,000 synthetically generated accident
+records, allowing the entire experimental pipeline to be
+executed without external dataset dependencies.
+
+**Note:** The experimental results demonstrate model
+performance on synthetic data and do not establish
+predictive accuracy on real-world accident records.
+
+---
+
+## Project Objectives
+
+- Implement deep learning for multiclass classification.
+- Investigate class imbalance in accident severity prediction.
+- Apply categorical embeddings and feature engineering.
+- Implement focal loss and cost-sensitive learning.
+- Compare neural networks with classical ML algorithms.
+- Evaluate model performance using statistical metrics.
+- Analyse feature importance and model limitations.
+- Develop a reproducible machine learning pipeline.
+
+---
+
+## System Architecture
+
+```text
+Synthetic Data Generation
+          |
+          v
+Data Cleaning and Preprocessing
+          |
+          v
+Feature Engineering
+          |
+          v
+Stratified Train-Validation-Test Split
+          |
+          v
+Categorical Embeddings + Numerical Features
+          |
+          v
+Deep Neural Network
+          |
+          v
+Validation-Based Model Selection
+          |
+          v
+Model Evaluation and Baseline Comparison
+          |
+          v
+Accident Severity Prediction
 ```
-accident details -> preprocessing -> neural network -> Slight / Serious / Fatal
+
+---
+
+## Dataset
+
+The project uses a programmatically generated synthetic
+dataset containing 60,000 accident records.
+
+### Dataset Distribution
+
+| Severity | Records | Percentage |
+|---|---:|---:|
+| Slight | 48,000 | 80% |
+| Serious | 10,200 | 17% |
+| Fatal | 1,800 | 3% |
+| Total | 60,000 | 100% |
+
+### Dataset Splitting
+
+| Dataset | Records | Percentage |
+|---|---:|---:|
+| Training | 42,000 | 70% |
+| Validation | 9,000 | 15% |
+| Testing | 9,000 | 15% |
+
+Stratified sampling is used to preserve the class
+distribution across all three datasets.
+
+### Input Features
+
+The model uses 16 input features across five categories.
+
+| Category | Features |
+|---|---|
+| Road | Road type, junction, road surface, area type, pedestrian crossing, speed limit |
+| Environment | Weather, lighting conditions |
+| Temporal | Hour, month, day of week |
+| Vehicle | Vehicle type, vehicle age, number of vehicles |
+| Driver | Driver age, driver gender |
+
+---
+
+## Methodology
+
+### 1. Data Preprocessing
+
+- Missing-value handling
+- Data cleaning
+- Categorical feature encoding
+- Numerical feature standardisation
+- Stratified dataset splitting
+
+Preprocessing parameters are fitted using training
+data to reduce the risk of data leakage.
+
+### 2. Feature Engineering
+
+Categorical variables such as weather conditions and
+vehicle types are represented through learnable
+embeddings instead of traditional one-hot encoding.
+
+Hour and month are transformed using sine and cosine
+functions to preserve their cyclical relationships.
+
+An additional night-time indicator is derived from
+the hour of the accident.
+
+### 3. Deep Learning Architecture
+
+The model uses an embedding-based multilayer
+perceptron designed for structured tabular data.
+
+```text
+Categorical Inputs       Numerical Inputs
+        |                       |
+Learnable Embeddings     Standardisation
+        |                       |
+        +-----------+-----------+
+                    |
+          Feature Concatenation
+                    |
+          Dense Layer (256 units)
+          Batch Normalisation
+          ReLU + Dropout
+                    |
+          Dense Layer (128 units)
+          Batch Normalisation
+          ReLU + Dropout
+                    |
+          Dense Layer (64 units)
+          Batch Normalisation
+          ReLU + Dropout
+                    |
+             Output Layer
+               (3 units)
+                    |
+                Softmax
+                    |
+        Severity Classification
 ```
 
-The inputs are:
+The neural network contains approximately 54,000
+trainable parameters.
 
-- **Road:** road type, junction, surface, urban or rural, pedestrian crossing nearby, speed limit
-- **Conditions:** weather, light condition
-- **Time:** hour, month, day of week
-- **Vehicle and driver:** vehicle type, vehicle age, number of vehicles, driver age, driver gender
+### 4. Handling Class Imbalance
 
-## Running it
+The dataset is highly imbalanced, with fatal accidents
+representing only 3% of all records.
 
-You need Python 3.9 or newer.
+To address this challenge, the following techniques
+are implemented:
+
+- Class-weighted focal loss
+- Macro-F1-based model selection
+- Validation-based class decision scale tuning
+- Stratified sampling
+
+Focal loss reduces the influence of easily classified
+examples while placing greater emphasis on difficult
+examples.
+
+The best-performing model checkpoint is selected
+using validation macro-F1 rather than accuracy alone.
+
+Class decision scales are tuned exclusively on the
+validation set without using the test set.
+
+### 5. Baseline Models
+
+The neural network is compared against:
+
+- Logistic Regression
+- Gradient Boosting
+- Majority-class reference baseline
+
+This comparison helps evaluate whether deep learning
+provides meaningful improvements over simpler
+classification approaches.
+
+---
+
+## Experimental Results
+
+All models are evaluated using 9,000 held-out
+synthetic test records.
+
+### Model Performance Comparison
+
+| Model | Accuracy | Macro-F1 | ROC-AUC | Serious Recall | Fatal Recall |
+|---|---:|---:|---:|---:|---:|
+| Neural Network | 0.789 | 0.548 | 0.842 | 0.488 | 0.289 |
+| Logistic Regression | 0.670 | 0.476 | 0.821 | 0.431 | 0.696 |
+| Gradient Boosting | 0.683 | 0.498 | 0.827 | 0.514 | 0.582 |
+
+### Majority-Class Baseline
+
+A classifier that predicts every accident as Slight
+would achieve:
+
+- Accuracy: 80%
+- Macro-F1: approximately 0.296
+- Serious Recall: 0%
+- Fatal Recall: 0%
+
+Although the neural network achieves slightly lower
+accuracy than the majority-class baseline, its higher
+macro-F1 score demonstrates better classification
+performance across severity categories.
+
+### Interpretation of Results
+
+The neural network achieves the highest macro-F1
+and ROC-AUC scores among the trained models.
+
+However, Logistic Regression and Gradient Boosting
+achieve higher recall for fatal accidents.
+
+This demonstrates the trade-off between overall
+classification performance and minority-class
+detection in imbalanced classification problems.
+
+The results highlight the importance of evaluating
+models using multiple metrics rather than relying
+solely on accuracy.
+
+---
+
+## Model Evaluation and Visualisations
+
+The project generates several analytical outputs
+to investigate model performance and behaviour.
+
+| Visualisation | Purpose |
+|---|---|
+| Confusion Matrix | Evaluates classification errors across severity classes |
+| ROC Curves | Measures class discrimination capability |
+| Training and Validation Curves | Analyses training convergence and potential overfitting |
+| Model Performance Comparison | Compares neural networks with classical ML models |
+| Permutation Feature Importance | Identifies influential input features |
+
+### Generated Outputs
+
+- Confusion matrix
+- ROC curves
+- Training and validation curves
+- Model comparison charts
+- Permutation feature importance chart
+- Feature importance scores
+- Evaluation metrics
+- Training history
+
+All generated visualisations and experimental
+results are available in the outputs directory
+within the project archive.
+
+---
+
+## Model Explainability
+
+Permutation feature importance is used to investigate
+the contribution of individual input features.
+
+Each feature is independently shuffled to measure
+its effect on model performance.
+
+The five most influential features identified are:
+
+1. Speed limit
+2. Urban or rural area
+3. Vehicle type
+4. Hour of day
+5. Lighting conditions
+
+These findings reflect relationships learned from
+the synthetic data generation process and should
+not be interpreted as causal evidence about
+real-world road accidents.
+
+---
+
+## Technology Stack
+
+| Technology | Purpose |
+|---|---|
+| Python | Core programming language |
+| PyTorch | Deep learning implementation |
+| Scikit-learn | Preprocessing and classical ML models |
+| Pandas | Data manipulation and analysis |
+| NumPy | Numerical computation |
+| Matplotlib | Model evaluation visualisations |
+| Seaborn | Statistical visualisations |
+
+---
+
+## Installation and Execution
+
+### Prerequisites
+
+- Python 3.9 or newer
+- pip package manager
+- CPU or CUDA-compatible GPU
+- Git Bash or WSL for running shell scripts on Windows
+
+### Step 1: Extract the Project
+
+Download and extract the project archive.
+
+Open a terminal inside the extracted project
+directory.
+
+### Step 2: Create a Virtual Environment
 
 ```bash
-git clone https://github.com/YOUR_USERNAME/road-accident-severity.git
-cd road-accident-severity
-
 python -m venv venv
-source venv/bin/activate        # on Windows: venv\Scripts\activate
-pip install -r requirements.txt
-
-./run_all.sh
 ```
 
-`run_all.sh` generates the data, trains the model, evaluates it and runs a sample prediction.
-It takes a minute or two on a normal laptop. If you're on Windows without Git Bash or WSL, run
-these one at a time instead:
+Windows:
+
+```bash
+venv\Scripts\activate
+```
+
+Linux or macOS:
+
+```bash
+source venv/bin/activate
+```
+
+### Step 3: Install Dependencies
+
+```bash
+pip install -r requirements.txt
+```
+
+### Step 4: Generate Synthetic Data
 
 ```bash
 python -m src.data_generator --n 60000
+```
+
+### Step 5: Train the Neural Network
+
+```bash
 python -m src.train
+```
+
+### Step 6: Evaluate Model Performance
+
+```bash
 python -m src.evaluate
+```
+
+### Step 7: Run a Sample Prediction
+
+```bash
 python -m src.predict
 ```
 
-To try your own case, pass the fields as JSON:
+### Execute the Complete Pipeline
 
 ```bash
-python -m src.predict --json '{"road_type": "Single carriageway", "weather": "Raining",
-  "light_condition": "Darkness - no lights", "road_surface": "Wet or damp", "junction": "None",
-  "area_type": "Rural", "day_of_week": "Sat", "vehicle_type": "Motorcycle",
-  "driver_gender": "Male", "pedestrian_crossing": "None within 50m", "speed_limit": 60,
-  "num_vehicles": 2, "driver_age": 24, "vehicle_age": 6, "hour": 2, "month": 11}'
+bash run_all.sh
 ```
 
-That example (a motorcycle on a dark, wet, rural road at 2am) comes back as Fatal with about 55%
-probability, and a 20 mph daytime roundabout comes back as Slight with about 94%. Not a proper
-test, but a useful gut check that the model learned sensible patterns.
+The execution script generates the dataset, trains
+the model, evaluates performance and executes
+a sample prediction.
 
-## How it works
+Execution time depends on the hardware and
+training configuration.
 
-**Data.** About 80% of accidents are slight, 17% serious and only 3% fatal, so the classes are
-very unbalanced. I split the data 70/15/15 into train, validation and test sets, keeping the same
-class mix in each.
+---
 
-**Features.** Categories like weather and vehicle type are turned into learned embeddings rather
-than one-hot columns. Hour and month are encoded as sine and cosine so that 23:00 and 00:00 end up
-close together, and there's a simple "is night" flag.
+## Custom Accident Prediction
 
-**Model.** A small network (three hidden layers of 256, 128 and 64 units, with batch norm and
-dropout), around 54,000 parameters. It trains in about 15 seconds on a CPU.
+The prediction module accepts a custom accident
+scenario in JSON format.
 
-**Dealing with the imbalance.** Accuracy is misleading here, since predicting "slight" every time
-already scores 80%. So I did three things: used a focal loss with class weights, picked the best
-epoch by macro-F1 instead of loss, and tuned a per-class probability scale on the validation set
-(never the test set).
+Example input:
 
-## Results
+```json
+{
+  "road_type": "Single carriageway",
+  "weather": "Raining",
+  "light_condition": "Darkness - no lights",
+  "road_surface": "Wet or damp",
+  "junction": "None",
+  "area_type": "Rural",
+  "day_of_week": "Sat",
+  "vehicle_type": "Motorcycle",
+  "driver_gender": "Male",
+  "pedestrian_crossing": "None within 50m",
+  "speed_limit": 60,
+  "num_vehicles": 2,
+  "driver_age": 24,
+  "vehicle_age": 6,
+  "hour": 2,
+  "month": 11
+}
+```
 
-Scores on 9,000 held-out test rows:
+The input JSON is passed to the prediction module
+using the --json argument.
 
-| Model | Accuracy | Macro-F1 | AUC | Serious recall | Fatal recall |
-|---|---|---|---|---|---|
-| Neural network | 0.789 | 0.548 | 0.842 | 0.488 | 0.289 |
-| Logistic regression | 0.670 | 0.476 | 0.821 | 0.431 | 0.696 |
-| Gradient boosting | 0.683 | 0.498 | 0.827 | 0.514 | 0.582 |
+The prediction module returns:
 
-The neural network wins on accuracy, macro-F1 and AUC. The catch is fatal recall. The two baselines
-find more fatal cases, but only because they predict "fatal" far too often, so most of those
-predictions are wrong. The neural network is more conservative.
+- Predicted accident severity
+- Slight accident probability
+- Serious accident probability
+- Fatal accident probability
 
-![Confusion matrix](outputs/confusion_matrix.png)
+The final prediction is selected using
+validation-tuned class decision scales.
 
-The most important features (measured by shuffling each one and seeing how much the score drops)
-were speed limit, urban vs rural, vehicle type, hour of day and lighting.
+Therefore, the predicted class may differ from
+the class with the highest raw model probability.
 
-![Feature importance](outputs/feature_importance.png)
+These probabilities have not been calibrated
+for real-world risk estimation.
 
-The other plots (ROC curves, training curves, model comparison) are in the `outputs` folder.
+---
 
-## Limitations
+## Project Structure
 
-- **The data isn't real.** Severity is generated from a formula plus random noise, so I built the
-  patterns the model finds. Real crashes depend on things this dataset doesn't have, like impact
-  speed, seatbelt use and how quickly help arrives.
-- **Fatal accidents are still hard to catch.** Recall is 0.29, and most missed fatal cases get
-  labelled serious instead. If missing a fatal case is much worse than a false alarm, increase the
-  fatal value in `class_scales` (see `tune_class_scales` in `src/utils.py`).
-- **No location or traffic data.** Those would probably help a lot on a real dataset.
-- **It's a learning project.** Please don't use it for real safety decisions.
+```text
+road_accident_severity/
+|
+|-- README.md
+|-- requirements.txt
+|-- run_all.sh
+|-- .gitignore
+|
+|-- data/
+|   Generated datasets and train/test splits
+|
+|-- models/
+|   Trained neural network and preprocessor
+|
+|-- outputs/
+|   Confusion matrix
+|   ROC curves
+|   Training curves
+|   Model comparison
+|   Feature importance
+|   Evaluation metrics
+|   Training history
+|
+|-- src/
+    |-- config.py
+    |-- data_generator.py
+    |-- preprocess.py
+    |-- model.py
+    |-- train.py
+    |-- evaluate.py
+    |-- predict.py
+    |-- utils.py
+```
 
-## Using real data
+### Source File Descriptions
 
-Real datasets worth trying are the UK STATS19 data on data.gov.uk, the UK Road Safety datasets on
-Kaggle, or the US Accidents dataset. You'll need to build a CSV with the columns listed above plus
-a `severity` column (0 = slight, 1 = serious, 2 = fatal). STATS19 codes fatal as 1 and slight as 3,
-so those need flipping. Then:
+| File | Description |
+|---|---|
+| config.py | Feature definitions and model hyperparameters |
+| data_generator.py | Synthetic accident data generation |
+| preprocess.py | Data cleaning, encoding and splitting |
+| model.py | Neural network architecture and focal loss |
+| train.py | Model training and validation |
+| evaluate.py | Baseline comparison, metrics and plots |
+| predict.py | Individual accident severity prediction |
+| utils.py | Supporting functions and decision scale tuning |
+| requirements.txt | Project dependencies |
+| run_all.sh | End-to-end pipeline execution |
+
+---
+
+## Extending the Project to Real-World Data
+
+Potential datasets for future experimentation include:
+
+- UK STATS19 Road Safety Dataset
+- UK Road Safety and Accident Datasets
+- US Accidents Dataset
+
+Real-world datasets must be mapped to the required
+input feature schema and severity categories.
+
+Target labels:
+
+- 0: Slight
+- 1: Serious
+- 2: Fatal
+
+Additional preprocessing and feature mapping
+may be required because different datasets use
+different severity definitions and coding systems.
+
+After preparing a compatible dataset, the training
+pipeline can be executed using:
 
 ```bash
 python -m src.train --data your_file.csv
 python -m src.evaluate
 ```
 
-The column lists are in `src/config.py`. I've only tested the synthetic data path, so expect to do
-some work mapping real columns to this format.
+The current implementation has been tested using
+the synthetic dataset. Real-world dataset
+compatibility has not yet been established.
 
-## Ideas for next steps
+---
 
-- Add an exploratory data analysis notebook once I'm on real data
-- Try location features and joining in weather data
-- Try a TabTransformer and compare it to this network
-- Calibrate the probabilities and add SHAP explanations
-- Wrap the predictor in a small Streamlit app
+## Potential Applications
 
-## Project layout
+This project provides an experimental foundation
+for further research in:
 
-```
-run_all.sh
-requirements.txt
-data/         generated CSV and train/test splits
-models/       saved network and preprocessor
-outputs/      plots and metrics
-src/
-  config.py         feature lists and hyperparameters
-  data_generator.py synthetic data
-  preprocess.py     cleaning, encoding, splitting
-  model.py          the network and focal loss
-  train.py          training loop
-  evaluate.py       metrics, baselines, plots
-  predict.py        predict a single accident
-  utils.py          helpers
-```
+- Intelligent transportation systems
+- Road safety analytics
+- Accident severity modelling
+- Emergency response research
+- Applied artificial intelligence
+- Imbalanced multiclass classification
+- Explainable machine learning
+
+Real-world deployment would require external
+validation, probability calibration and appropriate
+safety assessments.
+
+---
+
+## Limitations
+
+- The dataset consists entirely of synthetic records.
+- The model learns relationships introduced by the
+  synthetic data generation process.
+- Fatal accident recall remains comparatively low.
+- Geographic and real-time traffic information
+  are not included.
+- Important factors such as impact speed and seatbelt
+  usage are not represented.
+- Model probabilities have not been calibrated.
+- Real-world generalisation has not been established.
+
+This project is intended for educational and
+experimental purposes and should not be used
+for real-world road safety or emergency decisions.
+
+---
+
+## Future Enhancements
+
+- Train and evaluate models using real accident data.
+- Conduct detailed exploratory data analysis.
+- Incorporate geographical and traffic information.
+- Integrate external weather datasets.
+- Compare alternative tabular deep learning architectures.
+- Experiment with TabTransformer.
+- Improve minority-class detection.
+- Compare alternative loss functions.
+- Implement probability calibration.
+- Integrate SHAP-based model explainability.
+- Conduct repeated stratified experiments.
+- Develop an interactive Streamlit prediction interface.
+
+---
+
+## Key Learning Outcomes
+
+- Artificial intelligence for structured data
+- Deep neural network architecture design
+- Categorical entity embeddings
+- Multiclass classification
+- Imbalanced machine learning
+- Cost-sensitive learning
+- Feature engineering
+- Statistical model evaluation
+- Model interpretability
+- Reproducible machine learning workflows
+
+---
 
 ## Author
 
-Rana Nandy
+**Rana Nandy**
+
+Bachelor of Technology in Computer Science and Engineering
+
+SRM Institute of Science and Technology (SRMIST)
+
+Technical Interests:
+
+Artificial Intelligence, Machine Learning, Deep Learning,
+Natural Language Processing and Data Engineering.
