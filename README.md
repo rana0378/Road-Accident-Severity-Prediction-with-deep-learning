@@ -42,37 +42,46 @@ predictive accuracy on real-world accident records.
 
 ---
 
+
 ## System Architecture
 
 ```text
 Synthetic Data Generation
           |
           v
-Data Cleaning and Preprocessing
-          |
-          v
-Feature Engineering
+Initial Data Cleaning
           |
           v
 Stratified Train-Validation-Test Split
           |
           v
+Training-Fitted Preprocessing
+          |
+          v
+Feature Engineering and Transformation
+          |
+          v
 Categorical Embeddings + Numerical Features
           |
           v
-Deep Neural Network
+Deep Neural Network Training
           |
           v
 Validation-Based Model Selection
           |
           v
-Model Evaluation and Baseline Comparison
+Class Decision Scale Tuning
+          |
+          v
+Held-Out Test Set Evaluation
+          |
+          v
+Baseline Comparison and Feature Importance
           |
           v
 Accident Severity Prediction
 ```
 
----
 
 ## Dataset
 
@@ -90,7 +99,7 @@ dataset containing 60,000 accident records.
 
 ### Dataset Splitting
 
-| Dataset | Records | Percentage |
+| Dataset | Approximate Records | Percentage |
 |---|---:|---:|
 | Training | 42,000 | 70% |
 | Validation | 9,000 | 15% |
@@ -98,6 +107,7 @@ dataset containing 60,000 accident records.
 
 Stratified sampling is used to preserve the class
 distribution across all three datasets.
+Actual split sizes may vary slightly due to rounding.
 
 ### Input Features
 
